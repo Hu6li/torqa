@@ -77,17 +77,11 @@ of any kind, and You need not support them.
 
 ## Accepting
 
-You accept this Agreement in one of two ways:
+You accept this Agreement by:
 
 - by signing it through the CLA Assistant check on Your pull request; or
-- by posting this comment, with Your full name, on a pull request or issue in the ORQWA
-  repository:
 
-  > I, [full name], have read the ORQWA Contributor License Agreement, version 1.0, and accept
-  > it for all my past and future Contributions to ORQWA.
-
-The Maintainer records every acceptance, including those made by comment, in the CLA Assistant
-signature store, so a deleted comment does not undo it.
+The Maintainer records every acceptance in the CLA Assistant signature store.
 
 Acceptance covers all Your Contributions, including those made before You accepted. A later
 version of this Agreement applies to You only if You accept it.
