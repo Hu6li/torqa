@@ -79,7 +79,7 @@ of any kind, and You need not support them.
 
 You accept this Agreement by:
 
-- by signing it through the CLA Assistant check on Your pull request; or
+- by signing it through the CLA Assistant check on Your pull request
 
 The Maintainer records every acceptance in the CLA Assistant signature store.
 
