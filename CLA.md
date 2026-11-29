@@ -3,10 +3,14 @@
 Version 1.0, 2026-11-28
 
 Thank you for contributing to ORQWA (the "Project"). This Agreement records the rights You give
-Marco Boss (GitHub: @bossm8, the "Maintainer") in Your Contributions. You keep the copyright in
-Your Contributions and every right not granted below.
+the Maintainer in Your Contributions. You keep the copyright in Your Contributions and every
+right not granted below.
 
 ## 1. Definitions
+
+**"Maintainer"** means the individual who holds the GitHub account
+[bossm8](https://github.com/bossm8) (account ID `91630231`) when this version of the Agreement
+is first offered for acceptance.
 
 **"You"** means the individual who accepts this Agreement.
 
