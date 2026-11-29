@@ -52,6 +52,11 @@ const LINE_WIDTH: float = 1.5
 const GLOW_WIDTH: float = 4.0
 const GLOW_ALPHA: float = 0.08
 const AHEAD_LINE_ALPHA: float = 0.6
+## Segment shading over the profile: saved segments light enough to keep the gradient colours
+## readable through them, the stretch being marked stronger so it stands out among them.
+const SEGMENT_FILL_ALPHA: float = 0.35
+const DRAFT_FILL_ALPHA: float = 0.5
+const STRETCH_FILL_FADE: float = 0.6
 ## Gradients are averaged over this much road around each point, and over a 300th of a long
 ## course, so neighbouring points do not flicker between colours on a few metres of noise.
 const SMOOTHING_M: float = 50.0
@@ -221,8 +226,7 @@ func _draw() -> void:
 	for segment: Array in _segments:
 		var start_m: float = segment[0]
 		var end_m: float = segment[1]
-		var top: PackedVector2Array = _outline_between(start_m, end_m)
-		draw_polyline(top, UiTheme.SEGMENT_COLOR, 3.0, true)
+		var top: PackedVector2Array = _draw_stretch(start_m, end_m, bottom, SEGMENT_FILL_ALPHA)
 		for end: Vector2 in [top[0], top[top.size() - 1]]:
 			draw_line(end, Vector2(end.x, bottom), ends, 1.0)
 	if not _draft.is_empty():
@@ -330,15 +334,24 @@ func set_draft(start_m: float, end_m: float) -> void:
 ## The marked stretch, shaded under the profile and traced along it, with a grip at each end
 ## to drag.
 func _draw_draft(bottom: float) -> void:
-	var top: PackedVector2Array = _outline_between(_draft[0], _draft[1])
-	var shade: Color = Color(UiTheme.SEGMENT_COLOR, 0.3)
-	for i: int in range(top.size() - 1):
-		_fill(top[i], top[i + 1], bottom, shade, shade, 0.4)
-	draw_polyline(top, UiTheme.SEGMENT_COLOR, 3.0, true)
+	var top: PackedVector2Array = _draw_stretch(_draft[0], _draft[1], bottom, DRAFT_FILL_ALPHA)
 	for end: Vector2 in [top[0], top[top.size() - 1]]:
 		draw_line(end, Vector2(end.x, bottom), UiTheme.SEGMENT_COLOR, 2.0)
 		var grip: float = (end.y + bottom) / 2.0
 		draw_rect(Rect2(end.x - 3.0, grip - 9.0, 6.0, 18.0), UiTheme.SEGMENT_COLOR)
+
+
+## Shades the profile from `start_m` to `end_m` in the segment colour and traces it on a dark
+## casing, which keeps the line apart from any gradient colour below, as on the maps. Returns
+## the traced line.
+func _draw_stretch(start_m: float, end_m: float, bottom: float, alpha: float) -> PackedVector2Array:
+	var top: PackedVector2Array = _outline_between(start_m, end_m)
+	var shade: Color = Color(UiTheme.SEGMENT_COLOR, alpha)
+	for i: int in range(top.size() - 1):
+		_fill(top[i], top[i + 1], bottom, shade, shade, STRETCH_FILL_FADE)
+	draw_polyline(top, Color(0, 0, 0, 0.5), 6.0, true)
+	draw_polyline(top, UiTheme.SEGMENT_COLOR, 3.0, true)
+	return top
 
 
 ## The profile on screen from `start_m` to `end_m`, cut at exactly those distances.
