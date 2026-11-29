@@ -19,5 +19,6 @@ section 2). Your work stays under the GPL, version 3 or later.
 If you submit something that isn't your own work, such as vendored code, models or map data,
 name its source and license in the pull request. It stays under that license and the CLA
 doesn't cover it. Work made with coding agents or other AI tools counts as yours if you
-directed and reviewed it and the tool's terms don't restrict its output. So do commits a bot
-makes on your behalf. [ADR 0045](docs/adr/0045-contributor-license-agreement.md) explains why.
+directed and reviewed it and the tool's terms don't restrict its output. Your CLA acceptance
+also covers contributions that a bot or coding agent submits on your behalf.
+[ADR 0045](docs/adr/0045-contributor-license-agreement.md) explains why.
