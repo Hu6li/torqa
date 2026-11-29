@@ -2291,10 +2291,6 @@ msgstr ""
 msgid "Last ridden"
 msgstr ""
 
-#: app/ui/segment_panel.gd
-msgid "Last time %d W"
-msgstr ""
-
 #: app/ui/update_dialog.gd
 msgid "Later"
 msgstr ""

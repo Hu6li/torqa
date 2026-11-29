@@ -85,8 +85,8 @@ func _run() -> void:
 	var segment_power: Variant = segment_state.get("avg_power")
 	var so_far: float = segment_power if segment_power != null else 0.0
 	_check(
-		absf(so_far - 250.0) < 1.0 and segment_state["last_power"] == null,
-		"the power so far, no last time on a first ride: %s" % segment_state
+		absf(so_far - 250.0) < 1.0 and segment_state["best_power"] == null,
+		"the power so far, no best on a first ride: %s" % segment_state
 	)
 	var panel: SegmentPanel = SegmentPanel.new()
 	root.add_child(panel)
@@ -97,11 +97,11 @@ func _run() -> void:
 	)
 	var ridden_before: Dictionary = segment_state.duplicate()
 	ridden_before["best_s"] = 60.0
-	ridden_before["last_power"] = 231.6
+	ridden_before["best_power"] = 231.6
 	panel.show_segment(ridden_before)
 	_check(
-		panel._best.text.ends_with(" · Last time 232 W"),
-		"and the last time's power: %s" % panel._best.text
+		panel._best.text.begins_with("Best 1:00 · 232 W"),
+		"and the best time's power: %s" % panel._best.text
 	)
 	var ahead: Dictionary = ridden_before.duplicate()
 	ahead["ahead_m"] = 120.0

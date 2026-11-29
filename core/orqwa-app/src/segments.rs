@@ -32,8 +32,8 @@ pub struct SegmentBest {
     pub segment: Segment,
     /// The rider's fastest time on it, if they have ridden it.
     pub best: Option<Duration>,
-    /// The average power on the latest ride over it, if that ride had power.
-    pub last_power: Option<Watts>,
+    /// The average power on the ride that set the best time, if it had power.
+    pub best_power: Option<Watts>,
     /// Its ends were set or checked on the course as it is prepared now. One that is not, as
     /// when a newer ORQWA prepares the course differently, may lie elsewhere along it: it is
     /// not timed until the rider checks its ends.
@@ -55,8 +55,8 @@ pub struct SegmentProgress {
     pub best: Option<Duration>,
     /// Average power on it so far; `None` before its start or without power.
     pub avg_power: Option<Watts>,
-    /// The average power on the latest ride over it before this one.
-    pub last_power: Option<Watts>,
+    /// The average power on the ride that set the best time.
+    pub best_power: Option<Watts>,
 }
 
 /// Where the segment ends lie in a ride's samples, which count from where the ride entered.
@@ -107,23 +107,21 @@ pub(crate) fn best_by_key<'a>(
     best
 }
 
-/// The average power on the latest of `records` over any stretch `segment` lay on: `None`
-/// when that ride had no power, rather than an older ride's.
-fn last_power(records: &[&RideRecord], segment: &Segment) -> Option<Watts> {
+/// The average power on the ride among `records` that set the `best` time over any stretch
+/// `segment` lay on, counting only rides that set records, as [`best_by_key`] does.
+fn best_power(records: &[&RideRecord], segment: &Segment, best: Duration) -> Option<Watts> {
     let keys: Vec<SegmentKey> = segment.keys().collect();
     records
         .iter()
-        .filter_map(|r| {
-            let time = r.segments.iter().find(|t| keys.contains(&t.key()))?;
-            Some((r.start, time.avg_power))
-        })
-        .max_by_key(|(start, _)| *start)?
-        .1
+        .filter(|r| !r.assisted && !r.simulated)
+        .flat_map(|r| r.segments.iter())
+        .find(|t| t.elapsed == best && keys.contains(&t.key()))?
+        .avg_power
 }
 
 /// Each of `segments` with the rider's best time on it, from [`best_by_key`], and the power on
-/// the latest of `records` over it; confirmed if its ends were set on the route's `revision`
-/// as prepared now.
+/// the ride among `records` that set it; confirmed if its ends were set on the route's
+/// `revision` as prepared now.
 pub(crate) fn bests(
     segments: Vec<Segment>,
     revision: &str,
@@ -132,11 +130,14 @@ pub(crate) fn bests(
 ) -> Vec<SegmentBest> {
     segments
         .into_iter()
-        .map(|segment| SegmentBest {
-            best: best.get(&segment.key()).copied(),
-            last_power: last_power(records, &segment),
-            confirmed: segment.revision == revision,
-            segment,
+        .map(|segment| {
+            let best = best.get(&segment.key()).copied();
+            SegmentBest {
+                best,
+                best_power: best.and_then(|b| best_power(records, &segment, b)),
+                confirmed: segment.revision == revision,
+                segment,
+            }
         })
         .collect()
 }
@@ -418,7 +419,7 @@ impl App {
                 elapsed: state.elapsed.saturating_sub(started),
                 best: record.best,
                 avg_power,
-                last_power: record.last_power,
+                best_power: record.best_power,
             });
         }
         let next = ahead
@@ -432,7 +433,7 @@ impl App {
             elapsed: Duration::ZERO,
             best: next.best,
             avg_power: None,
-            last_power: next.last_power,
+            best_power: next.best_power,
         })
     }
 }
@@ -519,7 +520,7 @@ mod tests {
     }
 
     #[test]
-    fn the_last_time_is_the_latest_ride_over_the_segment_even_without_power() {
+    fn the_best_times_power_comes_from_the_ride_that_set_it() {
         use orqwa_domain::recording::RideSummary;
         use std::time::UNIX_EPOCH;
 
@@ -545,7 +546,7 @@ mod tests {
             climbs: Vec::new(),
             segments: vec![SegmentTime {
                 revision: revision.to_owned(),
-                elapsed: Duration::from_secs(40),
+                elapsed: Duration::from_secs(secs),
                 avg_power: power.map(Watts),
                 ..probe(&segment)
             }],
@@ -557,27 +558,26 @@ mod tests {
             analysis: None,
             uploads: std::collections::BTreeMap::new(),
         };
-        let older = ride(10, "new", Some(250.0));
-        let earlier_placement = ride(20, "old", Some(280.0));
-        // Simulated, it sets no record, but it is still the last time ridden.
-        let latest = ride(30, "new", Some(310.0));
-        assert_eq!(last_power(&[&latest, &older], &segment), Some(Watts(310.0)));
+        let slower = ride(50, "new", Some(250.0));
+        let fastest = ride(40, "old", Some(280.0));
+        let best = best_by_key([&slower, &fastest], std::slice::from_ref(&segment));
+        assert_eq!(best.get(&segment.key()), Some(&Duration::from_secs(40)));
+        let listed = bests(vec![segment.clone()], "new", &best, &[&slower, &fastest]);
         assert_eq!(
-            last_power(&[&older, &earlier_placement], &segment),
-            Some(Watts(280.0))
+            listed[0].best_power,
+            Some(Watts(280.0)),
+            "on its earlier placement too"
         );
-        let no_power = ride(40, "new", None);
+        // Simulated: faster, but it sets no record, so neither its time nor its power counts.
+        let simulated = ride(30, "new", Some(400.0));
+        let best = best_by_key([&slower, &simulated], std::slice::from_ref(&segment));
+        let listed = bests(vec![segment.clone()], "new", &best, &[&slower, &simulated]);
+        assert_eq!(listed[0].best_power, Some(Watts(250.0)));
+        let no_power = ride(20, "new", None);
         assert_eq!(
-            last_power(&[&older, &no_power], &segment),
-            None,
-            "not an older one"
+            best_power(&[&slower, &no_power], &segment, Duration::from_secs(20)),
+            None
         );
-        let elsewhere = Segment {
-            start_m: 500.0,
-            earlier: Vec::new(),
-            ..segment.clone()
-        };
-        assert_eq!(last_power(&[&older], &elsewhere), None);
     }
 
     #[test]

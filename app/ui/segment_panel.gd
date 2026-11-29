@@ -3,7 +3,7 @@ extends PanelContainer
 ## The rider's own segment during a ride (R304), on the HUD only (no banners in the world,
 ## R44/R89): from a little ahead its name and how far to its start; on it the time so far, the
 ## average power so far and the distance left, and against the rider's best, how far ahead or
-## behind they are at this point if they rode it evenly then, with the power of the last time.
+## behind they are at this point if they rode it evenly then, with the power of the best.
 ## Hidden away from segments.
 
 ## Before this share of the segment the gap to the best says little: the start is a sprint.
@@ -62,21 +62,22 @@ func show_segment(segment: Variant) -> void:
 		_progress.text = (
 			tr("%s · %s to go") % [so_far, ClimbPanel.short_distance(length - ridden, imperial)]
 		)
-		_best.text = _against_best(best, elapsed, ridden / maxf(length, 1.0))
-		if info["last_power"] != null:
-			var last: float = info["last_power"]
-			_best.text += " · " + tr("Last time %d W") % roundi(last)
+		_best.text = _against_best(best, info["best_power"], elapsed, ridden / maxf(length, 1.0))
 	_best.visible = not _best.text.is_empty()
 	show()
 
 
-## "Best 2:31 · −0:04": the best time and the gap to riding it evenly, green when ahead.
-func _against_best(best: Variant, elapsed: float, share: float) -> String:
+## "Best 2:31 · 280 W · −0:04": the best time and its power, and the gap to riding it evenly,
+## green when ahead.
+func _against_best(best: Variant, best_power: Variant, elapsed: float, share: float) -> String:
 	if best == null:
 		_best.add_theme_color_override("font_color", UiTheme.MUTED)
 		return tr("First time")
 	var best_s: float = best
 	var text: String = tr("Best %s") % UiTheme.duration(best_s)
+	if best_power != null:
+		var power: float = best_power
+		text += " · %d W" % roundi(power)
 	if share < GAP_FROM:
 		_best.add_theme_color_override("font_color", UiTheme.MUTED)
 		return text
