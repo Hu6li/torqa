@@ -82,6 +82,10 @@ static func _course_page(main: Control, out: String) -> void:
 	Input.warp_mouse(profile.get_global_transform() * drag.position)
 	await tree.create_timer(1.2).timeout
 	_save(main, out, "course-marking")
+	profile.gradient_colours = true
+	await tree.create_timer(0.6).timeout
+	_save(main, out, "course-marking-gradient")
+	profile.gradient_colours = false
 	list.call("_close_form")
 	_forget_segments(app)
 	page.refresh_records()
