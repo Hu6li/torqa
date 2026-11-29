@@ -259,6 +259,8 @@ Built in rideable steps:
     segment times, which simulated and assisted rides keep without setting records (R304)
   - [x] The marked stretch stays on the profile, its ends and middle draggable until saved;
     segments in a light tint of the accent blue (R305)
+  - [x] Segments follow the elevation profile instead of a box; on the course page's map the
+    route dims under them and their ends are marked (R307)
   - [x] Segment times in their own versioned file beside each ride, which releases before them
     leave alone, synced and deleted with the ride, and reported if not saved (ADR 0044)
   - [x] Segment definitions one file each with a stable id and the prepared route's revision;

@@ -8,6 +8,9 @@ const BLUE: Color = Color("#2EB0FF")
 const BACKGROUND: Color = Color.BLACK
 const START: Color = Color(0.3, 0.85, 0.45)
 const FINISH: Color = Color.WHITE
+## Laid over the route where the course has segments, so they stand out in their own colour as
+## the brightest lines on the card while the route stays readable.
+const ROUTE_VEIL: Color = Color(0.06, 0.07, 0.08, 0.6)
 const PADDING: float = 14.0
 const RADIUS: int = 10
 
@@ -105,14 +108,14 @@ func _draw_lines() -> void:
 	# The map picture carries the track already, placed to its own fit.
 	if _track.size() >= 2 and not _map.visible:
 		_draw_track(Rect2(Vector2(PADDING, PADDING), size - Vector2(PADDING * 2.0, PADDING * 2.0)))
+	elif not _segments.is_empty() and _track.size() >= 2:
+		_veil_map_track()
 	for stretch: PackedVector2Array in _segments:
 		var points: PackedVector2Array = PackedVector2Array()
 		for point: Vector2 in stretch:
 			points.append(_card_position(point, _frame))
 		if points.size() >= 2 and points[0].is_finite():
-			# The light blue over the blue route reads by its dark outline and its width.
-			_lines.draw_polyline(points, Color(0, 0, 0, 0.6), 10.0, true)
-			_lines.draw_polyline(points, UiTheme.SEGMENT_COLOR, 5.5, true)
+			_draw_segment(points)
 	var marker: Vector2 = _marker_screen_position()
 	if marker.is_finite():
 		_lines.draw_circle(marker, 8.0, Color(BLUE, 0.3))
@@ -120,10 +123,43 @@ func _draw_lines() -> void:
 		_lines.draw_circle(marker, 3.0, BLUE)
 
 
+## A segment on its dark casing, a dot where it starts and a ring where it ends, so its
+## direction reads too.
+func _draw_segment(points: PackedVector2Array) -> void:
+	var start: Vector2 = points[0]
+	var end: Vector2 = points[points.size() - 1]
+	_lines.draw_polyline(points, Color(0, 0, 0, 0.6), 9.0, true)
+	_lines.draw_polyline(points, UiTheme.SEGMENT_COLOR, 4.5, true)
+	_lines.draw_circle(start, 6.5, Color(0, 0, 0, 0.6))
+	_lines.draw_circle(start, 4.5, UiTheme.SEGMENT_COLOR)
+	_lines.draw_circle(end, 6.5, Color(0, 0, 0, 0.6))
+	_lines.draw_circle(end, 4.5, UiTheme.SEGMENT_COLOR, false, 2.0, true)
+
+
+## Dims the route the map picture carries, along its own line at the width it was drawn with
+## (`MapPreview`).
+func _veil_map_track() -> void:
+	var points: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in _track:
+		points.append(_card_position(point, _frame))
+	if not points[0].is_finite():
+		return
+	var picture: Vector2 = _map.texture.get_size()
+	var fitted: float = picture.x * minf(size.x / picture.x, size.y / picture.y)
+	var unit: float = fitted / MapPreview.BASE_WIDTH
+	_lines.draw_polyline(points, ROUTE_VEIL, 7.0 * unit, true)
+	# Start and finish keep their full colour over the veil.
+	_lines.draw_circle(points[points.size() - 1], MapPreview.MARKER_RADIUS * unit, FINISH)
+	_lines.draw_circle(points[0], MapPreview.MARKER_RADIUS * unit, START)
+
+
 func _draw_track(area: Rect2) -> void:
 	var points: PackedVector2Array = _track_view(area) * _track
-	_lines.draw_polyline(points, Color(BLUE, 0.25), 7.0, true)
-	_lines.draw_polyline(points, BLUE, 2.5, true)
+	var line: Color = BLUE
+	if not _segments.is_empty():
+		line = BLUE.lerp(Color(ROUTE_VEIL, 1.0), ROUTE_VEIL.a)
+	_lines.draw_polyline(points, Color(line, 0.25), 7.0, true)
+	_lines.draw_polyline(points, line, 2.5, true)
 	_lines.draw_circle(points[points.size() - 1], 5.0, FINISH)
 	_lines.draw_circle(points[0], 5.0, START)
 
