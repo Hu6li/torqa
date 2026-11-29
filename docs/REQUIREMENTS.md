@@ -850,3 +850,9 @@ residency even when generation finishes the whole course before riding.
 | ID | Requirement |
 |---|---|
 | R302 | Refines R173 and R186 (2026-11-28, #699): while a friend whose reply the organizer added is still connecting, **Change organizer…** waits, as it does for a rider reconnecting. Their reply admits them only at the organizer who added it, so a change in the meantime would leave them connecting to an organizer that no longer exists until their reply ran out. Once they are in, or their reply ran out and the organizer read why, the organizer can be changed again. |
+
+## Group rides through a stalled computer
+
+| ID | Requirement |
+|---|---|
+| R303 | Refines R186 (2026-11-28, #698): a friend whose ORQWA **stops for a while**, for less than the connection's 30 s timeout (the process frozen, the computer briefly asleep or overloaded), **rides on over the same connection**, as after the same time without network: the organizer keeps them in the group and nobody is told. Everything the organizer sent meanwhile arrives at once when ORQWA runs again and is taken in, not mistaken for a flood. A fallback whose computer stalls, alone or with friends, stays with the organizer it can reach again and takes nobody over (#696, R187, R251). A longer stop is a lost connection, reconnected as R186 says. |
