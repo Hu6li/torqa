@@ -3556,8 +3556,8 @@ msgstr "Bestzeit %s"
 msgid "%s · %s to go"
 msgstr "%s · noch %s"
 
-msgid "First time on it"
-msgstr "Zum ersten Mal hier"
+msgid "First time"
+msgstr "Zum ersten Mal"
 
 msgid "{name} is done in {time}. Nicely ridden!"
 msgstr "{name} geschafft in {time}. Schön gefahren!"

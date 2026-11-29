@@ -67,7 +67,7 @@ func show_segment(segment: Variant) -> void:
 func _against_best(best: Variant, elapsed: float, share: float) -> String:
 	if best == null:
 		_best.add_theme_color_override("font_color", UiTheme.MUTED)
-		return tr("First time on it")
+		return tr("First time")
 	var best_s: float = best
 	var text: String = tr("Best %s") % UiTheme.duration(best_s)
 	if share < GAP_FROM:

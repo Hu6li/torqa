@@ -1776,7 +1776,7 @@ msgid "First ride on {course}."
 msgstr ""
 
 #: app/ui/segment_panel.gd
-msgid "First time on it"
+msgid "First time"
 msgstr ""
 
 #: app/scenes/analysis_tab.gd
