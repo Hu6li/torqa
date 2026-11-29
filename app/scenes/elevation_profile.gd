@@ -149,8 +149,8 @@ func set_climbs(climbs: Array) -> void:
 	queue_redraw()
 
 
-## Marks the rider's segments (`OrqwaApp.segments()`, R302) with a band along the top and their
-## ends with faint lines, so they read apart from the climbs at the bottom.
+## Marks the rider's segments (`OrqwaApp.segments()`, R302) with a line along the profile and
+## their ends with faint lines down from it, so they read apart from the climbs at the bottom.
 func set_segments(segments: Array) -> void:
 	_segments.clear()
 	for segment: Dictionary in segments:
@@ -221,11 +221,10 @@ func _draw() -> void:
 	for segment: Array in _segments:
 		var start_m: float = segment[0]
 		var end_m: float = segment[1]
-		var from: float = _to_screen(Vector2(start_m, 0.0)).x
-		var to: float = _to_screen(Vector2(end_m, 0.0)).x
-		draw_rect(Rect2(from, 0.0, to - from, 3.0), UiTheme.SEGMENT_COLOR)
-		draw_line(Vector2(from, 0.0), Vector2(from, bottom), ends, 1.0)
-		draw_line(Vector2(to, 0.0), Vector2(to, bottom), ends, 1.0)
+		var top: PackedVector2Array = _outline_between(start_m, end_m)
+		draw_polyline(top, UiTheme.SEGMENT_COLOR, 3.0, true)
+		for end: Vector2 in [top[0], top[top.size() - 1]]:
+			draw_line(end, Vector2(end.x, bottom), ends, 1.0)
 	if not _draft.is_empty():
 		_draw_draft(bottom)
 
