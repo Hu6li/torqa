@@ -247,27 +247,27 @@ Built in rideable steps:
 - [x] Climbs (auto-detected, categorised) and personal records per route and climb
   - [x] Find the steeper part of a GPX rise when a gentle approach or finish brings its
     overall grade below the climb cutoff (R300)
-  - [x] The rider's own segments (R302): marked on a course's page by typed or clicked ends,
+  - [x] The rider's own segments (R304): marked on a course's page by typed or clicked ends,
     or from a GPX track matched forward along the course (`orqwa_routes::segments`); stored per
     rider and route; timed like climbs with a HUD panel from 500 m ahead, moments, records
     against the rider's best and the history's times (in the rider's units); marked on the
     profile, the course page's map and the ride's minimap; no banners in the world (R44/R89);
     `SCREENSHOT_SEGMENTS_ONLY=1 scripts/screenshots.sh` renders them all
   - [x] A card with the chime about 15 s before a segment starts, at the rider's speed and
-    between 500 m and 50 m ahead, showing the distance (R303)
+    between 500 m and 50 m ahead, showing the distance (R305)
   - [x] Segments marked by dragging across the profile; the quick summary lists the ride's
-    segment times, which simulated and assisted rides keep without setting records (R304)
+    segment times, which simulated and assisted rides keep without setting records (R306)
   - [x] The marked stretch stays on the profile, its ends and middle draggable until saved;
-    segments in a light tint of the accent blue (R305)
+    segments in a light tint of the accent blue (R307)
   - [x] Segments follow the elevation profile instead of a box; on the course page's map the
-    route dims under them and their ends are marked (R307)
+    route dims under them and their ends are marked (R309)
   - [x] A segment pointed at in the list, on the profile or on the map shows in all three
-    (R308)
+    (R310)
   - [x] Segment times in their own versioned file beside each ride, which releases before them
     leave alone, synced and deleted with the ride, and reported if not saved (ADR 0044)
   - [x] Segment definitions one file each with a stable id and the prepared route's revision;
     a course prepared differently asks the rider to check a segment's ends, keeping its
-    times (R306, ADR 0044)
+    times (R308, ADR 0044)
 - [x] Ghosts & pacers: own best, power / W/kg pacers, recorded GPX/FIT activities (R20)
 - [x] Audio (R26, R114): music app control, original video sound (Phase 5), and continuous
   ambient riding sound (#259, ADR 0029): CC0 wind and bicycle textures, irregular gusts and

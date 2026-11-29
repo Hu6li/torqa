@@ -713,7 +713,7 @@ func _on_moment(moment: Dictionary) -> void:
 	_tell(MomentLines.figure(moment, _imperial), line)
 
 
-## A heads-up of a segment in its colour, with the chime but nothing to celebrate yet (R303):
+## A heads-up of a segment in its colour, with the chime but nothing to celebrate yet (R305):
 ## its distance counts down while the card shows, and the card goes once the rider is there.
 func _tell_segment_ahead(moment: Dictionary, voice: String) -> void:
 	if voice == "off":

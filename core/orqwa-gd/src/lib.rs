@@ -3473,7 +3473,7 @@ impl OrqwaApp {
     /// route also
     /// `{remaining_m, grade, elevation_m, x, y, rider_x, rider_y, heading, curvature, ghost, climb,
     /// segment}`; sensor values and what derives from them are `null` when unknown. Empty when
-    /// not riding. `segment` is the rider's own segment they are on or coming up to (R302):
+    /// not riding. `segment` is the rider's own segment they are on or coming up to (R304):
     /// `{name, length_m, ahead_m, ridden_m, elapsed_s, best_s}`, `ahead_m` `null` once on it.
     /// `workout` is `{target_power_w, target_heart_rate, intensity_pct, paused, progress}` in a
     /// workout, else `null`: the power `null` in a free step, the heart rate `null` but in a
@@ -3686,7 +3686,7 @@ impl OrqwaApp {
         }
     }
 
-    /// The active rider's segments of the loaded course (R302), as added: `[{id, name, start_m,
+    /// The active rider's segments of the loaded course (R304), as added: `[{id, name, start_m,
     /// end_m, length_m, best_s, confirmed, track}]`; `best_s` is `null` before a ride on it,
     /// `confirmed` false once the course comes out differently, until the rider checks its ends
     /// with `save_segment`, and `track` is its stretch of road on the grid of `track()`, for
@@ -5168,7 +5168,7 @@ fn segment_state(s: &orqwa_app::segments::SegmentProgress) -> Variant {
     .to_variant()
 }
 
-/// A history entry's times on the rider's segments (R302): `[{name, start_m, length_m, time_s,
+/// A history entry's times on the rider's segments (R304): `[{name, start_m, length_m, time_s,
 /// avg_power, record}]`.
 fn segment_times(entry: &orqwa_app::HistoryEntry) -> VarArray {
     let mut array = VarArray::new();

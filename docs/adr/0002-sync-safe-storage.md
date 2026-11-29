@@ -84,7 +84,7 @@ The first save snapshots those figures into the workout field before changing ei
 so editing the ride HUD cannot silently change a workout HUD that has never been edited.
 Both layouts are written together atomically and follow the rider through file syncing.
 
-## Amendment 2026-11-27: segment times beside the ride (R302)
+## Amendment 2026-11-27: segment times beside the ride (R304)
 
 A ride that timed one of the rider's own segments has a third file, `<ride>.segments.json`,
 written once when the ride is saved and deleted with it. Releases that rewrite the metadata

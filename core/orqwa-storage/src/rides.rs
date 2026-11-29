@@ -2,7 +2,7 @@
 //! the ride's summary, so the history lists rides without decoding every FIT file. The FIT file
 //! stays the source of truth; a missing or outdated JSON file can be rebuilt from it.
 //!
-//! The times on the rider's own segments (R302) are in a third file, `<ride>.segments.json`
+//! The times on the rider's own segments (R304) are in a third file, `<ride>.segments.json`
 //! (ADR 0044): they cannot be rebuilt from the FIT file, and an ORQWA from before them rewrites
 //! the metadata without the fields it does not know, as when it renames a ride.
 
@@ -62,7 +62,7 @@ pub struct RideRecord {
     pub route_time: Option<Duration>,
     /// Times on the route's climbs that the rider completed.
     pub climbs: Vec<ClimbTime>,
-    /// Times on the rider's own segments of the route that they completed (R302).
+    /// Times on the rider's own segments of the route that they completed (R304).
     pub segments: Vec<SegmentTime>,
     /// The name the rider gave the ride (R50); `None` shows the route and date.
     pub name: Option<String>,
@@ -116,7 +116,7 @@ impl ClimbTime {
     }
 }
 
-/// The time on one of the rider's segments of a ride (R302).
+/// The time on one of the rider's segments of a ride (R304).
 #[derive(Debug, Clone, PartialEq)]
 pub struct SegmentTime {
     /// The segment's id ([`crate::segments::Segment::id`]).

@@ -7,7 +7,7 @@ extends Control
 
 ## A simulated ride's rider should jump to `distance_m` along the route (#53).
 signal jump_requested(distance_m: float)
-## A drag across the profile marks the stretch from `start_m` to `end_m` (R302), or moves an
+## A drag across the profile marks the stretch from `start_m` to `end_m` (R304), or moves an
 ## end or the whole of the one marked; sent as the drag goes, so whatever shows its ends follows
 ## the pointer.
 signal stretch_picked(start_m: float, end_m: float)
@@ -124,7 +124,7 @@ var _ghost_distance: float = -1.0
 var _peers: Array[Dictionary] = []
 ## `[start m, end m, colour]` per climb.
 var _climbs: Array[Array] = []
-## `[start m, end m, id, name]` per segment of the rider's (R302).
+## `[start m, end m, id, name]` per segment of the rider's (R304).
 var _segments: Array[Array] = []
 ## The segment shown above the others, `""` for none.
 var _highlight: String = ""
@@ -168,7 +168,7 @@ func set_climbs(climbs: Array) -> void:
 	queue_redraw()
 
 
-## Marks the rider's segments (`OrqwaApp.segments()`, R302) with a line along the profile and
+## Marks the rider's segments (`OrqwaApp.segments()`, R304) with a line along the profile and
 ## their ends with faint lines down from it, so they read apart from the climbs at the bottom.
 func set_segments(segments: Array) -> void:
 	_segments.clear()

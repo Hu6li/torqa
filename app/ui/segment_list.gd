@@ -1,6 +1,6 @@
 class_name SegmentList
 extends VBoxContainer
-## The rider's own segments of a course (R302) on its page: each with its length, where it
+## The rider's own segments of a course (R304) on its page: each with its length, where it
 ## starts and the rider's best time on it, renamed or moved with the pencil and removed with the
 ## bin. A new one is marked by its start and end, typed in, dragged across or clicked on the
 ## profile, or taken from a GPX track of the stretch (one exported from a segment on a cycling

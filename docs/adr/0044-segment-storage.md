@@ -7,7 +7,7 @@
 
 ## Context
 
-Riders mark their own segments of a course (R302), and ORQWA records a time when they ride
+Riders mark their own segments of a course (R304), and ORQWA records a time when they ride
 the whole of one. Those times cannot be worked out again: the FIT file has the samples, but
 not the segments as they were marked when the ride was saved. Bests are derived from them,
 so losing them loses the rider's records.
