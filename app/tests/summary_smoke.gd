@@ -83,8 +83,8 @@ func _run() -> void:
 	# Segment times (R304), as a card told at the finish may have gone with the ride screen.
 	record_ride["simulated"] = true
 	record_ride["segments"] = [
-		{"name": "Wabern sprint", "time_s": 41.0, "record": false},
-		{"name": "Gurten wall", "time_s": 125.0, "record": true},
+		{"name": "Wabern sprint", "time_s": 41.0, "avg_power": 412.4, "record": false},
+		{"name": "Gurten wall", "time_s": 125.0, "avg_power": null, "record": true},
 	]
 	summary.call("_show_ride", record_ride)
 	var segments: VBoxContainer = summary.get("_segments")
@@ -92,8 +92,8 @@ func _run() -> void:
 	for row: Node in segments.get_children().slice(1):
 		rows.append("%s %s" % [(row.get_child(0) as Label).text, (row.get_child(1) as Label).text])
 	_check(
-		segments.visible and rows == ["Wabern sprint 0:41", "Gurten wall 2:05  ★"],
-		"the ride's segment times, its best starred: %s" % [rows]
+		segments.visible and rows == ["Wabern sprint 0:41 · 412 W", "Gurten wall 2:05  ★"],
+		"the ride's segment times and power, its best starred: %s" % [rows]
 	)
 	_check(
 		summary._assisted.visible and summary._assisted.text == "Simulated ride · no records",

@@ -2,8 +2,9 @@ class_name SegmentPanel
 extends PanelContainer
 ## The rider's own segment during a ride (R304), on the HUD only (no banners in the world,
 ## R44/R89): from a little ahead its name and how far to its start; on it the time so far, the
-## distance left, and against the rider's best, how far ahead or behind they are at this point
-## if they rode it evenly then. Hidden away from segments.
+## average power so far and the distance left, and against the rider's best, how far ahead or
+## behind they are at this point if they rode it evenly then, with the power of the last time.
+## Hidden away from segments.
 
 ## Before this share of the segment the gap to the best says little: the start is a sprint.
 const GAP_FROM: float = 0.1
@@ -54,11 +55,17 @@ func show_segment(segment: Variant) -> void:
 		var length: float = info["length_m"]
 		var ridden: float = info["ridden_m"]
 		var elapsed: float = info["elapsed_s"]
+		var so_far: String = UiTheme.duration(elapsed)
+		if info["avg_power"] != null:
+			var power: float = info["avg_power"]
+			so_far += " · %d W" % roundi(power)
 		_progress.text = (
-			tr("%s · %s to go")
-			% [UiTheme.duration(elapsed), ClimbPanel.short_distance(length - ridden, imperial)]
+			tr("%s · %s to go") % [so_far, ClimbPanel.short_distance(length - ridden, imperial)]
 		)
 		_best.text = _against_best(best, elapsed, ridden / maxf(length, 1.0))
+		if info["last_power"] != null:
+			var last: float = info["last_power"]
+			_best.text += " · " + tr("Last time %d W") % roundi(last)
 	_best.visible = not _best.text.is_empty()
 	show()
 

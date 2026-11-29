@@ -3474,7 +3474,8 @@ impl OrqwaApp {
     /// `{remaining_m, grade, elevation_m, x, y, rider_x, rider_y, heading, curvature, ghost, climb,
     /// segment}`; sensor values and what derives from them are `null` when unknown. Empty when
     /// not riding. `segment` is the rider's own segment they are on or coming up to (R304):
-    /// `{name, length_m, ahead_m, ridden_m, elapsed_s, best_s}`, `ahead_m` `null` once on it.
+    /// `{name, length_m, ahead_m, ridden_m, elapsed_s, best_s, avg_power, last_power}`, `ahead_m`
+    /// `null` once on it, `avg_power` (so far) `null` before it.
     /// `workout` is `{target_power_w, target_heart_rate, intensity_pct, paused, progress}` in a
     /// workout, else `null`: the power `null` in a free step, the heart rate `null` but in a
     /// heart-rate hold, the intensity the share of the planned powers asked for, and
@@ -5164,6 +5165,8 @@ fn segment_state(s: &orqwa_app::segments::SegmentProgress) -> Variant {
         "ridden_m" => s.ridden.0,
         "elapsed_s" => s.elapsed.as_secs_f64(),
         "best_s" => &optional(s.best.map(|b| b.as_secs_f64())),
+        "avg_power" => &optional(s.avg_power.map(|p| p.0)),
+        "last_power" => &optional(s.last_power.map(|p| p.0)),
     }
     .to_variant()
 }

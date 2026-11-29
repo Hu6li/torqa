@@ -3559,6 +3559,9 @@ msgstr "%s · noch %s"
 msgid "First time"
 msgstr "Zum ersten Mal"
 
+msgid "Last time %d W"
+msgstr "Letztes Mal %d W"
+
 msgid "{name} is done in {time}. Nicely ridden!"
 msgstr "{name} geschafft in {time}. Schön gefahren!"
 

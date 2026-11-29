@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
-use orqwa_domain::units::Meters;
+use orqwa_domain::units::{Meters, Watts};
 use orqwa_routes::Route;
 use orqwa_session::analysis::{effort, time_at};
 use orqwa_storage::rides::{RideRecord, SegmentTime};
@@ -32,6 +32,8 @@ pub struct SegmentBest {
     pub segment: Segment,
     /// The rider's fastest time on it, if they have ridden it.
     pub best: Option<Duration>,
+    /// The average power on the latest ride over it, if that ride had power.
+    pub last_power: Option<Watts>,
     /// Its ends were set or checked on the course as it is prepared now. One that is not, as
     /// when a newer ORQWA prepares the course differently, may lie elsewhere along it: it is
     /// not timed until the rider checks its ends.
@@ -51,6 +53,10 @@ pub struct SegmentProgress {
     pub elapsed: Duration,
     /// The rider's best time on it before this ride.
     pub best: Option<Duration>,
+    /// Average power on it so far; `None` before its start or without power.
+    pub avg_power: Option<Watts>,
+    /// The average power on the latest ride over it before this one.
+    pub last_power: Option<Watts>,
 }
 
 /// Where the segment ends lie in a ride's samples, which count from where the ride entered.
@@ -101,17 +107,34 @@ pub(crate) fn best_by_key<'a>(
     best
 }
 
-/// Each of `segments` with the rider's best time on it, from [`best_by_key`]; confirmed if its
-/// ends were set on the route's `revision` as prepared now.
+/// The average power on the latest of `records` over any stretch `segment` lay on: `None`
+/// when that ride had no power, rather than an older ride's.
+fn last_power(records: &[&RideRecord], segment: &Segment) -> Option<Watts> {
+    let keys: Vec<SegmentKey> = segment.keys().collect();
+    records
+        .iter()
+        .filter_map(|r| {
+            let time = r.segments.iter().find(|t| keys.contains(&t.key()))?;
+            Some((r.start, time.avg_power))
+        })
+        .max_by_key(|(start, _)| *start)?
+        .1
+}
+
+/// Each of `segments` with the rider's best time on it, from [`best_by_key`], and the power on
+/// the latest of `records` over it; confirmed if its ends were set on the route's `revision`
+/// as prepared now.
 pub(crate) fn bests(
     segments: Vec<Segment>,
     revision: &str,
     best: &HashMap<SegmentKey, Duration>,
+    records: &[&RideRecord],
 ) -> Vec<SegmentBest> {
     segments
         .into_iter()
         .map(|segment| SegmentBest {
             best: best.get(&segment.key()).copied(),
+            last_power: last_power(records, &segment),
             confirmed: segment.revision == revision,
             segment,
         })
@@ -222,7 +245,7 @@ impl App {
     ) -> Vec<SegmentBest> {
         let stored = self.stored_segments(&route.key());
         let best = best_by_key(same_route.iter().copied(), &stored);
-        bests(stored, &route.revision(), &best)
+        bests(stored, &route.revision(), &best, same_route)
     }
 
     /// The active rider's segments of the loaded course, in the order they were added, with
@@ -379,12 +402,23 @@ impl App {
                 .unwrap_or_default();
             let started =
                 time_at(since_jump, in_ride(&record.segment, entry).0).unwrap_or(state.elapsed);
+            // Summed afresh each frame: a few thousand samples even on a long climb.
+            let powers: Vec<f64> = since_jump
+                .iter()
+                .filter(|s| s.elapsed >= started)
+                .filter_map(|s| s.power.map(|p| p.0))
+                .collect();
+            #[allow(clippy::cast_precision_loss)] // samples of one segment
+            let avg_power = (!powers.is_empty())
+                .then(|| Watts(powers.iter().sum::<f64>() / powers.len() as f64));
             return Some(SegmentProgress {
                 segment: record.segment.clone(),
                 ahead: None,
                 ridden: Meters(state.distance.0 - record.segment.start_m),
                 elapsed: state.elapsed.saturating_sub(started),
                 best: record.best,
+                avg_power,
+                last_power: record.last_power,
             });
         }
         let next = ahead
@@ -397,6 +431,8 @@ impl App {
             ridden: Meters(0.0),
             elapsed: Duration::ZERO,
             best: next.best,
+            avg_power: None,
+            last_power: next.last_power,
         })
     }
 }
@@ -423,6 +459,8 @@ mod tests {
         let sprint = app
             .add_segment(" Village sprint ", Meters(100.0), Meters(300.0))
             .unwrap();
+        // Listed in the order added, by the millisecond: a rider never adds two in one.
+        std::thread::sleep(Duration::from_millis(2));
         let climb = app
             .add_segment("The hill", Meters(300.0), Meters(900.0))
             .unwrap();
@@ -478,6 +516,68 @@ mod tests {
             }))
         ));
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_last_time_is_the_latest_ride_over_the_segment_even_without_power() {
+        use orqwa_domain::recording::RideSummary;
+        use std::time::UNIX_EPOCH;
+
+        let segment = Segment {
+            id: "s".to_owned(),
+            name: "Sprint".to_owned(),
+            start_m: 100.0,
+            end_m: 300.0,
+            revision: "new".to_owned(),
+            earlier: vec![Placement {
+                revision: "old".to_owned(),
+                start_m: 100.0,
+                end_m: 300.0,
+            }],
+            added_ms: 0,
+        };
+        let ride = |secs: u64, revision: &str, power: Option<f64>| RideRecord {
+            route: "Gurten".to_owned(),
+            start: UNIX_EPOCH + Duration::from_secs(secs),
+            summary: RideSummary::default(),
+            route_key: None,
+            route_time: None,
+            climbs: Vec::new(),
+            segments: vec![SegmentTime {
+                revision: revision.to_owned(),
+                elapsed: Duration::from_secs(40),
+                avg_power: power.map(Watts),
+                ..probe(&segment)
+            }],
+            name: None,
+            ftp_estimate: None,
+            rider_mass: None,
+            simulated: secs == 30,
+            assisted: false,
+            analysis: None,
+            uploads: std::collections::BTreeMap::new(),
+        };
+        let older = ride(10, "new", Some(250.0));
+        let earlier_placement = ride(20, "old", Some(280.0));
+        // Simulated, it sets no record, but it is still the last time ridden.
+        let latest = ride(30, "new", Some(310.0));
+        assert_eq!(last_power(&[&latest, &older], &segment), Some(Watts(310.0)));
+        assert_eq!(
+            last_power(&[&older, &earlier_placement], &segment),
+            Some(Watts(280.0))
+        );
+        let no_power = ride(40, "new", None);
+        assert_eq!(
+            last_power(&[&older, &no_power], &segment),
+            None,
+            "not an older one"
+        );
+        let elsewhere = Segment {
+            start_m: 500.0,
+            earlier: Vec::new(),
+            ..segment.clone()
+        };
+        assert_eq!(last_power(&[&older], &elsewhere), None);
     }
 
     #[test]
@@ -648,7 +748,8 @@ mod tests {
             )),
             "{events:?}"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        // Background work may still be writing under it; the next run clears it anyway.
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

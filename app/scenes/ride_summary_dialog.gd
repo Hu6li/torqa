@@ -103,7 +103,7 @@ func _show_ride(ride: Dictionary) -> void:
 	get_ok_button().grab_focus()
 
 
-## The ride's time on each segment it rode, a ★ where it is the rider's best.
+## The ride's time and average power on each segment it rode, a ★ where it is the rider's best.
 func _fill_segments(segments: Array) -> void:
 	for child: Node in _segments.get_children():
 		_segments.remove_child(child)
@@ -126,7 +126,11 @@ func _fill_segments(segments: Array) -> void:
 		time.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		var time_s: float = segment["time_s"]
 		var record: bool = segment["record"]
-		time.text = UiTheme.duration(time_s) + ("  ★" if record else "")
+		time.text = UiTheme.duration(time_s)
+		if segment["avg_power"] != null:
+			var power: float = segment["avg_power"]
+			time.text += " · %d W" % roundi(power)
+		time.text += "  ★" if record else ""
 		if record:
 			time.add_theme_color_override("font_color", UiTheme.SEGMENT_COLOR)
 		row.add_child(time)

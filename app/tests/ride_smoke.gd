@@ -82,10 +82,35 @@ func _run() -> void:
 	var segment_name: String = segment_state.get("name", "")
 	var reached: bool = segment_state.get("ahead_m", 0.0) == null
 	_check(segment_name == "Smoke sprint" and reached, "on the segment: %s" % segment_state)
+	var segment_power: Variant = segment_state.get("avg_power")
+	var so_far: float = segment_power if segment_power != null else 0.0
+	_check(
+		absf(so_far - 250.0) < 1.0 and segment_state["last_power"] == null,
+		"the power so far, no last time on a first ride: %s" % segment_state
+	)
 	var panel: SegmentPanel = SegmentPanel.new()
 	root.add_child(panel)
 	panel.show_segment(on_segment)
 	_check(panel.visible, "the segment's panel shows")
+	_check(
+		panel._progress.text.contains(" · 250 W · "), "with the power: %s" % panel._progress.text
+	)
+	var ridden_before: Dictionary = segment_state.duplicate()
+	ridden_before["best_s"] = 60.0
+	ridden_before["last_power"] = 231.6
+	panel.show_segment(ridden_before)
+	_check(
+		panel._best.text.ends_with(" · Last time 232 W"),
+		"and the last time's power: %s" % panel._best.text
+	)
+	var ahead: Dictionary = ridden_before.duplicate()
+	ahead["ahead_m"] = 120.0
+	ahead["avg_power"] = null
+	panel.show_segment(ahead)
+	_check(
+		not panel._progress.text.contains("W") and not panel._best.text.contains("W"),
+		"no power before the start: %s / %s" % [panel._progress.text, panel._best.text]
+	)
 	panel.show_segment(null)
 	_check(not panel.visible, "and hides away from segments")
 	panel.free()
