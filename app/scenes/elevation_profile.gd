@@ -328,15 +328,29 @@ func set_draft(start_m: float, end_m: float) -> void:
 	queue_redraw()
 
 
-## The marked stretch, shaded, with a grip at each end to drag.
+## The marked stretch, shaded under the profile and traced along it, with a grip at each end
+## to drag.
 func _draw_draft(bottom: float) -> void:
-	var from: float = _to_screen(Vector2(_draft[0], 0.0)).x
-	var to: float = _to_screen(Vector2(_draft[1], 0.0)).x
-	draw_rect(Rect2(from, 0.0, to - from, bottom), Color(UiTheme.SEGMENT_COLOR, 0.18))
-	draw_rect(Rect2(from, 0.0, to - from, 3.0), UiTheme.SEGMENT_COLOR)
-	for x: float in [from, to]:
-		draw_line(Vector2(x, 0.0), Vector2(x, bottom), UiTheme.SEGMENT_COLOR, 2.0)
-		draw_rect(Rect2(x - 3.0, bottom / 2.0 - 9.0, 6.0, 18.0), UiTheme.SEGMENT_COLOR)
+	var top: PackedVector2Array = _outline_between(_draft[0], _draft[1])
+	var shade: Color = Color(UiTheme.SEGMENT_COLOR, 0.3)
+	for i: int in range(top.size() - 1):
+		_fill(top[i], top[i + 1], bottom, shade, shade, 0.4)
+	draw_polyline(top, UiTheme.SEGMENT_COLOR, 3.0, true)
+	for end: Vector2 in [top[0], top[top.size() - 1]]:
+		draw_line(end, Vector2(end.x, bottom), UiTheme.SEGMENT_COLOR, 2.0)
+		var grip: float = (end.y + bottom) / 2.0
+		draw_rect(Rect2(end.x - 3.0, grip - 9.0, 6.0, 18.0), UiTheme.SEGMENT_COLOR)
+
+
+## The profile on screen from `start_m` to `end_m`, cut at exactly those distances.
+func _outline_between(start_m: float, end_m: float) -> PackedVector2Array:
+	var outline: PackedVector2Array = PackedVector2Array()
+	outline.append(_to_screen(Vector2(start_m, _elevation_at(start_m))))
+	for point: Vector2 in _profile:
+		if point.x > start_m and point.x < end_m:
+			outline.append(_to_screen(point))
+	outline.append(_to_screen(Vector2(end_m, _elevation_at(end_m))))
+	return outline
 
 
 func _gui_input(event: InputEvent) -> void:
