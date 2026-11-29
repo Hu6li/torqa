@@ -15,6 +15,8 @@ signal changed(segments: Array)
 signal picking_changed(picking: bool)
 ## The stretch being marked changed, however it was set: the profile shows it.
 signal draft_changed(start_m: float, end_m: float)
+## The pointer moved onto the row of drawn segment `id`, or off them (`""`).
+signal hovered(id: String)
 
 ## As in the core: shorter is no stretch to time, longer names do not fit the ride's panel.
 const MIN_LENGTH_M: float = 50.0
@@ -25,6 +27,8 @@ var _orqwa: OrqwaApp
 var _length_m: float = 0.0
 var _imperial: bool = false
 var _rows: VBoxContainer = VBoxContainer.new()
+## The segment whose row is marked, as on the profile and map; `""` for none.
+var _highlight: String = ""
 var _actions: HBoxContainer = HBoxContainer.new()
 var _form: VBoxContainer = VBoxContainer.new()
 var _name: LineEdit = LineEdit.new()
@@ -206,7 +210,15 @@ func _list(segments: Array) -> void:
 	for segment: Dictionary in segments:
 		_rows.add_child(_row(segment))
 	show()
+	_highlight = ""
 	changed.emit(drawn(segments))
+
+
+## Marks segment `id`'s row, the one highlighted on the profile and the map; `""` for none.
+func set_highlight(id: String) -> void:
+	_highlight = id
+	for row: Node in _rows.get_children():
+		(row as CanvasItem).queue_redraw()
 
 
 func _row(segment: Dictionary) -> HBoxContainer:
@@ -239,6 +251,11 @@ func _row(segment: Dictionary) -> HBoxContainer:
 	var segment_name: String = segment["name"]
 	var end: float = segment["end_m"]
 	var confirmed: bool = segment.get("confirmed", true)
+	if confirmed:
+		# Only drawn segments have anything to show elsewhere.
+		row.mouse_entered.connect(func() -> void: hovered.emit(id))
+		row.mouse_exited.connect(func() -> void: hovered.emit(""))
+		row.draw.connect(func() -> void: _draw_highlight(row, id))
 	var open: Callable = func() -> void: _open_form(id, segment_name, start, end, not confirmed)
 	if not confirmed:
 		# The course came out differently: the ends may lie elsewhere until the rider checks them.
@@ -260,6 +277,15 @@ func _row(segment: Dictionary) -> HBoxContainer:
 	UiTheme.danger_button(remove)
 	row.add_child(remove)
 	return row
+
+
+func _draw_highlight(row: HBoxContainer, id: String) -> void:
+	if id != _highlight:
+		return
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = UiTheme.SURFACE
+	box.set_corner_radius_all(6)
+	row.draw_style_box(box, Rect2(Vector2.ZERO, row.size))
 
 
 func _icon_button(icon: String, tooltip: String) -> Button:

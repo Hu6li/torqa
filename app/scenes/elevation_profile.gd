@@ -11,6 +11,8 @@ signal jump_requested(distance_m: float)
 ## end or the whole of the one marked; sent as the drag goes, so whatever shows its ends follows
 ## the pointer.
 signal stretch_picked(start_m: float, end_m: float)
+## With [member hover_segments], the pointer moved onto segment `id`, or off them (`""`).
+signal segment_hovered(id: String)
 
 ## What a press on a stretchable profile takes hold of: a new stretch, an end of the one
 ## marked, or all of it.
@@ -57,6 +59,8 @@ const AHEAD_LINE_ALPHA: float = 0.6
 const SEGMENT_FILL_ALPHA: float = 0.35
 const DRAFT_FILL_ALPHA: float = 0.5
 const STRETCH_FILL_FADE: float = 0.6
+## How strongly the other segments show while one is highlighted.
+const DIMMED: float = 0.4
 ## Gradients are averaged over this much road around each point, and over a 300th of a long
 ## course, so neighbouring points do not flicker between colours on a few metres of noise.
 const SMOOTHING_M: float = 50.0
@@ -81,9 +85,16 @@ var jumpable: bool = false:
 		jumpable = value
 		_press_x = -1.0
 		_dragging = false
-		mouse_filter = MOUSE_FILTER_STOP if value else MOUSE_FILTER_IGNORE
+		_update_mouse_filter()
 		tooltip_text = tr("Click: jump there") if value else ""
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND if value else CURSOR_ARROW
+
+## Hovering a segment names it and sends [signal segment_hovered], so the page can show the
+## same segment elsewhere.
+var hover_segments: bool = false:
+	set(value):
+		hover_segments = value
+		_update_mouse_filter()
 
 ## With [member jumpable], a drag marks a stretch ([signal stretch_picked]) and a click goes
 ## out on release, as only then is it known not to be a drag. The stretch stays on the profile
@@ -113,8 +124,11 @@ var _ghost_distance: float = -1.0
 var _peers: Array[Dictionary] = []
 ## `[start m, end m, colour]` per climb.
 var _climbs: Array[Array] = []
-## `[start m, end m]` per segment of the rider's (R302).
+## `[start m, end m, id, name]` per segment of the rider's (R302).
 var _segments: Array[Array] = []
+## The segment shown above the others, `""` for none.
+var _highlight: String = ""
+var _hovered: String = ""
 var _min_elevation: float = 0.0
 var _max_elevation: float = 0.0
 ## The gradient colour at each profile point; the area blends between them.
@@ -159,7 +173,15 @@ func set_climbs(climbs: Array) -> void:
 func set_segments(segments: Array) -> void:
 	_segments.clear()
 	for segment: Dictionary in segments:
-		_segments.append([segment["start_m"], segment["end_m"]])
+		_segments.append(
+			[segment["start_m"], segment["end_m"], segment.get("id", ""), segment.get("name", "")]
+		)
+	queue_redraw()
+
+
+## Shows segment `id` above the others, which dim; `""` shows them all alike.
+func set_highlight(id: String) -> void:
+	_highlight = id
 	queue_redraw()
 
 
@@ -226,9 +248,18 @@ func _draw() -> void:
 	for segment: Array in _segments:
 		var start_m: float = segment[0]
 		var end_m: float = segment[1]
-		var top: PackedVector2Array = _draw_stretch(start_m, end_m, bottom, SEGMENT_FILL_ALPHA)
+		var id: String = segment[2]
+		var fill: float = SEGMENT_FILL_ALPHA
+		var strength: float = 1.0
+		if id == _highlight and id != "":
+			fill = DRAFT_FILL_ALPHA
+		elif _highlight != "":
+			strength = DIMMED
+		var top: PackedVector2Array = _draw_stretch(
+			start_m, end_m, bottom, fill * strength, strength
+		)
 		for end: Vector2 in [top[0], top[top.size() - 1]]:
-			draw_line(end, Vector2(end.x, bottom), ends, 1.0)
+			draw_line(end, Vector2(end.x, bottom), Color(ends, ends.a * strength), 1.0)
 	if not _draft.is_empty():
 		_draw_draft(bottom)
 
@@ -344,13 +375,15 @@ func _draw_draft(bottom: float) -> void:
 ## Shades the profile from `start_m` to `end_m` in the segment colour and traces it on a dark
 ## casing, which keeps the line apart from any gradient colour below, as on the maps. Returns
 ## the traced line.
-func _draw_stretch(start_m: float, end_m: float, bottom: float, alpha: float) -> PackedVector2Array:
+func _draw_stretch(
+	start_m: float, end_m: float, bottom: float, alpha: float, strength: float = 1.0
+) -> PackedVector2Array:
 	var top: PackedVector2Array = _outline_between(start_m, end_m)
 	var shade: Color = Color(UiTheme.SEGMENT_COLOR, alpha)
 	for i: int in range(top.size() - 1):
 		_fill(top[i], top[i + 1], bottom, shade, shade, STRETCH_FILL_FADE)
-	draw_polyline(top, Color(0, 0, 0, 0.5), 6.0, true)
-	draw_polyline(top, UiTheme.SEGMENT_COLOR, 3.0, true)
+	draw_polyline(top, Color(0, 0, 0, 0.5 * strength), 6.0, true)
+	draw_polyline(top, Color(UiTheme.SEGMENT_COLOR, strength), 3.0, true)
 	return top
 
 
@@ -365,7 +398,55 @@ func _outline_between(start_m: float, end_m: float) -> PackedVector2Array:
 	return outline
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_hover("")
+
+
+func _get_tooltip(at_position: Vector2) -> String:
+	var segment: Array = _segment_at(at_position.x)
+	if segment.is_empty() or stretchable:
+		return tooltip_text
+	return segment[3]
+
+
+func _update_mouse_filter() -> void:
+	mouse_filter = MOUSE_FILTER_STOP if jumpable else MOUSE_FILTER_IGNORE
+	if hover_segments and not jumpable:
+		mouse_filter = MOUSE_FILTER_PASS
+
+
+## The segment under `x`, the shortest where they overlap; empty for none.
+func _segment_at(x: float) -> Array:
+	if _profile.size() < 2:
+		return []
+	var at: float = _distance_at(x)
+	var found: Array = []
+	var shortest: float = INF
+	for segment: Array in _segments:
+		var start_m: float = segment[0]
+		var end_m: float = segment[1]
+		if at >= start_m and at <= end_m and end_m - start_m < shortest:
+			shortest = end_m - start_m
+			found = segment
+	return found
+
+
+func _hover(id: String) -> void:
+	if id == _hovered:
+		return
+	_hovered = id
+	segment_hovered.emit(id)
+
+
 func _gui_input(event: InputEvent) -> void:
+	var moved: InputEventMouseMotion = event as InputEventMouseMotion
+	if hover_segments and moved != null:
+		var under: Array = [] if stretchable else _segment_at(moved.position.x)
+		var id: String = ""
+		if not under.is_empty():
+			id = under[2]
+		_hover(id)
 	if not jumpable or _profile.size() < 2:
 		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion

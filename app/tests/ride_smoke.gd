@@ -550,7 +550,70 @@ func _segments() -> void:
 	_check(not _failure.is_empty(), "the refusal is reported")
 	_failure = ""
 	_check(_orqwa.segments().size() == 1, "one segment: %s" % [_orqwa.segments()])
+	_hover_segments(list, id)
 	list.free()
+
+
+## A segment pointed at in the list, on the profile or on the course map names itself, so the
+## course page shows it in all three (R308). `id` is the one segment listed, 0–300 m.
+func _hover_segments(list: SegmentList, id: String) -> void:
+	var told: Array[String] = []
+	var tell: Callable = func(at: String) -> void: told.append(at)
+	list.hovered.connect(tell)
+	# The newest row: those listed before may still wait to be freed.
+	var rows: VBoxContainer = list.get("_rows")
+	var row: HBoxContainer = rows.get_child(rows.get_child_count() - 1)
+	row.mouse_entered.emit()
+	row.mouse_exited.emit()
+	_check(told == [id, ""], "the list's row names it: %s" % [told])
+	list.set_highlight(id)
+	var marked: String = list.get("_highlight")
+	_check(marked == id, "the list marks it")
+	var segments: Array = [
+		{"id": "a", "name": "A", "start_m": 0.0, "end_m": 100.0, "track": _north(0.0, 100.0)},
+		{"id": "b", "name": "B", "start_m": 200.0, "end_m": 300.0, "track": _north(200.0, 300.0)},
+	]
+	var profile: ElevationProfile = ElevationProfile.new()
+	root.add_child(profile)
+	profile.size = Vector2(400.0, 60.0)
+	profile.set_profile(PackedVector2Array([Vector2(0.0, 500.0), Vector2(400.0, 520.0)]))
+	profile.set_segments(segments)
+	profile.hover_segments = true
+	told.clear()
+	profile.segment_hovered.connect(tell)
+	_move(profile, 50.0)
+	_move(profile, 60.0)
+	_move(profile, 150.0)
+	_move(profile, 250.0)
+	_check(told == ["a", "", "b"], "the profile names them once each: %s" % [told])
+	var named: String = profile.call("_get_tooltip", Vector2(250.0, 30.0))
+	_check(named == "B", "and shows the name: %s" % named)
+	profile.jumpable = true
+	profile.stretchable = true
+	_move(profile, 50.0)
+	_check(told[told.size() - 1] == "", "not while a segment is marked: %s" % [told])
+	profile.free()
+	var card: PathCard = PathCard.new()
+	root.add_child(card)
+	card.size = Vector2(200.0, 200.0)
+	card.set_track(_north(0.0, 300.0))
+	card.set_segments(segments, Rect2())
+	told.clear()
+	card.segment_hovered.connect(tell)
+	var on_b: Vector2 = card.call("_card_position", Vector2(0.0, 250.0), Rect2())
+	for at: Vector2 in [on_b, on_b + Vector2(40.0, 0.0)]:
+		var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+		motion.position = at
+		card.call("_gui_input", motion)
+	_check(told == ["b", ""], "the map names the one under the pointer: %s" % [told])
+	var on_map: String = card.call("_get_tooltip", on_b)
+	_check(on_map == "B", "and shows its name: %s" % on_map)
+	card.free()
+
+
+## Due north from `from_m` to `to_m` of the start, as route coordinates.
+func _north(from_m: float, to_m: float) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(0.0, from_m), Vector2(0.0, to_m)])
 
 
 ## A drag across the course page's profile marks the stretch, either way, following the

@@ -258,6 +258,11 @@ func _init() -> void:
 	_profile.jump_requested.connect(_segments.pick)
 	_profile.stretch_picked.connect(_segments.pick_stretch)
 	_segments.draft_changed.connect(_profile.set_draft)
+	# A segment pointed at in the list, on the profile or on the map shows in all three.
+	_profile.hover_segments = true
+	_segments.hovered.connect(_highlight_segment)
+	_profile.segment_hovered.connect(_highlight_segment)
+	_path_card.segment_hovered.connect(_highlight_segment)
 	left.add_child(_segments)
 	var left_scroll: ScrollContainer = UiTheme.scrolling(left)
 	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -513,9 +518,16 @@ func _show_route() -> void:
 
 ## The profile and the map mark the segments listed, but for those to check.
 func _on_segments_changed(segments: Array) -> void:
+	_highlight_segment("")
 	_profile.set_segments(segments)
 	var frame: Rect2 = _orqwa.course_position(0.0).get("frame", Rect2())
 	_path_card.set_segments(segments, frame)
+
+
+func _highlight_segment(id: String) -> void:
+	_segments.set_highlight(id)
+	_profile.set_highlight(id)
+	_path_card.set_highlight(id)
 
 
 ## While a segment is marked, a drag across the profile or two clicks on it set its ends.

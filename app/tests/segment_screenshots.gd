@@ -51,6 +51,16 @@ static func _course_page(main: Control, out: String) -> void:
 		await tree.create_timer(0.6).timeout
 		_save(main, out, "course-" + locale)
 	TranslationServer.set_locale("en")
+	page.refresh_records()
+	# Pointed at in the list, the finale shows on the profile and the map too (R308).
+	var finale: String = ""
+	for segment: Dictionary in app.segments():
+		if segment["name"] == "Chasseral finale":
+			finale = segment["id"]
+	page.call("_highlight_segment", finale)
+	await tree.create_timer(0.6).timeout
+	_save(main, out, "course-highlight")
+	page.call("_highlight_segment", "")
 	_set_units(app, "imperial")
 	page.refresh_records()
 	await tree.create_timer(0.6).timeout

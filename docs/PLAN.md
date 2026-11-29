@@ -261,6 +261,8 @@ Built in rideable steps:
     segments in a light tint of the accent blue (R305)
   - [x] Segments follow the elevation profile instead of a box; on the course page's map the
     route dims under them and their ends are marked (R307)
+  - [x] A segment pointed at in the list, on the profile or on the map shows in all three
+    (R308)
   - [x] Segment times in their own versioned file beside each ride, which releases before them
     leave alone, synced and deleted with the ride, and reported if not saved (ADR 0044)
   - [x] Segment definitions one file each with a stable id and the prepared route's revision;
